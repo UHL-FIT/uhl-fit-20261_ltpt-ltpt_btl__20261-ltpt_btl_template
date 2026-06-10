@@ -106,22 +106,29 @@ class ForecastChartFrame(ttk.LabelFrame):
 
     def _on_hover(self, event, chart_df, x, bars, temp_line, wind_line, ax1, ax2):
         if event.inaxes not in (ax1, ax2):
-            return self._clear_tooltip()
+            self._clear_tooltip()
+            return
 
-        def show(idx, title, value, unit, axis):
+        def show(idx, title, value, unit, axis, y_pos=None):
             row = chart_df.iloc[idx]
-            self._show_tooltip(axis, x[idx], value, f"Thành phố: {row[0]}\nNgày: {row[1]}\n{title}: {value}{unit}")
+            city = row.get("Thành phố", "")
+            day = row.get("Ngày", "")
+            y = y_pos if y_pos is not None else value
+            self._show_tooltip(axis, x[idx], y, f"Thành phố: {city}\nNgày: {day}\n{title}: {value}{unit}")
 
         for idx, bar in enumerate(bars):
             if bar.contains(event)[0]:
-                return show(idx, "Độ ẩm", bar.get_height(), " %", ax1)
+                return show(idx, "Độ ẩm", bar.get_height(), " %", ax1, bar.get_height())
 
         for line, title, unit in ((temp_line, "Nhiệt độ", " °C"), (wind_line, "Sức gió", " m/s")):
             contains, info = line.contains(event)
             if contains and info.get("ind"):
                 idx = int(info["ind"][0])
-                value = chart_df.iloc[idx][2] if title == "Nhiệt độ" else chart_df.iloc[idx][4]
-                return show(idx, title, value, unit, ax2)
+                if title == "Nhiệt độ":
+                    value = chart_df.iloc[idx].get("Nhiệt độ (°C)")
+                else:
+                    value = chart_df.iloc[idx].get("Mức gió (m/s)")
+                return show(idx, title, value, unit, ax2, value)
 
         self._clear_tooltip()
 

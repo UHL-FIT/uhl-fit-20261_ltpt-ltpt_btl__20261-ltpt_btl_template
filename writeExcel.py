@@ -11,7 +11,7 @@ if len(sys.argv) < 2:
 input_city = sys.argv[1]
 
 
-def get_weather_data(city: str):
+def get_weather_data(city: str):#Gọi OpenWeatherMap API rồi trả về dữ liệu forecast và lưu CSV.
     """Gọi OpenWeatherMap API rồi trả về dữ liệu forecast và lưu CSV."""
 
     url = f"https://api.openweathermap.org/data/2.5/forecast?q={city}&appid={API_KEY}&units=metric"
