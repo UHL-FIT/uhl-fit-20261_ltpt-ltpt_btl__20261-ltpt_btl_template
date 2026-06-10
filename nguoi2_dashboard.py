@@ -11,6 +11,8 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk
 
+import pandas as pd
+
 
 class DashboardFrame(ttk.LabelFrame):
     def __init__(self, master):

@@ -48,7 +48,7 @@ VN_CITIES = [
 class AddWindow(tk.Toplevel):
     """Sub window để thêm một bản ghi thời tiết mới vào bảng."""
 
-    def __init__(self, master: "WeatherApp"):
+    def __init__(self, master: "WeatherApp"):#xử lý logic mở sub window thêm dữ liệu mới, khi người dùng bấm nút "Thêm" thì sẽ mở một cửa sổ mới (AddWindow) để người dùng nhập thông tin thời tiết mới, sau khi người dùng lưu thì sẽ thêm bản ghi mới vào DataFrame hiện tại của ứng dụng, làm mới bảng và cập nhật thống kê
         super().__init__(master)
         self.master_app = master
         self.title("➕ Thêm dữ liệu thời tiết")
@@ -89,7 +89,7 @@ class AddWindow(tk.Toplevel):
         ttk.Button(btn_frame, text="✅ Lưu",  command=self._save).pack(side="left", padx=8)
         ttk.Button(btn_frame, text="❌ Hủy",  command=self.destroy).pack(side="left", padx=8)
 
-    def _save(self):
+    def _save(self):#xử lý nút button thêm dữ liệu mới vào bảng, kiểm tra dữ liệu nhập vào có hợp lệ không, nếu hợp lệ thì thêm vào DataFrame hiện tại của ứng dụng, nếu chưa có thì tạo mới, sau đó làm mới bảng và cập nhật thống kê
         city  = self._vars["city"].get().strip()
         day   = self._vars["date"].get().strip()
         temp  = self._vars["temp"].get().strip()
@@ -102,7 +102,7 @@ class AddWindow(tk.Toplevel):
                         "Ví dụ: 75", "Ví dụ: 3.2", "Ví dụ: Mưa nhẹ"}
         for name, val in [("Thành phố", city), ("Ngày", day), ("Nhiệt độ", temp),
                            ("Độ ẩm", humid), ("Mức gió", wind), ("Mô tả", desc)]:
-            if not val or val in placeholders:
+            if not val or val in placeholders: #validation nếu người dùng chưa nhập gì hoặc vẫn để nguyên placeholder thì sẽ báo lỗi
                 return messagebox.showwarning("Thiếu dữ liệu",
                     f"⚠️ Vui lòng nhập đầy đủ trường: {name}", parent=self)
 
@@ -129,7 +129,7 @@ class AddWindow(tk.Toplevel):
             "Độ ẩm (%)":     float(humid),
             "Mức gió (m/s)": float(wind),
             "Mô tả":         desc,
-        }])
+        }])#thêm bản ghi mới vào DataFrame hiện tại của ứng dụng, nếu chưa có thì tạo mới, sau đó làm mới bảng và cập nhật thống kê
 
         if self.master_app._current_df is None:
             self.master_app._current_df = new_row
@@ -188,7 +188,7 @@ class EditWindow(tk.Toplevel):
         ttk.Button(btn_frame, text="✅ Lưu",  command=self._save).pack(side="left", padx=8)
         ttk.Button(btn_frame, text="❌ Hủy",  command=self.destroy).pack(side="left", padx=8)
 
-    def _save(self):
+    def _save(self):#xử lý nút button lưu sau khi sửa dữ liệu, kiểm tra dữ liệu nhập vào có hợp lệ không, nếu hợp lệ thì cập nhật vào DataFrame hiện tại của ứng dụng, sau đó làm mới bảng và cập nhật thống kê
         city  = self._vars["Thành phố"].get().strip()
         day   = self._vars["Ngày"].get().strip()
         temp  = self._vars["Nhiệt độ (°C)"].get().strip()
@@ -225,7 +225,7 @@ class EditWindow(tk.Toplevel):
         df.at[self.row_index, "Mức gió (m/s)"]  = float(wind)
         df.at[self.row_index, "Mô tả"]          = desc
 
-        self.master_app._refresh_table()
+        self.master_app._refresh_table()#thêm bản ghi mới vào DataFrame hiện tại của ứng dụng, nếu chưa có thì tạo mới, sau đó làm mới bảng và cập nhật thống kê
         self.master_app._update_stats(df)
         self.master_app.status_var.set("✅ Đã cập nhật bản ghi")
         messagebox.showinfo("Thành công", "✅ Đã lưu thay đổi!", parent=self)
@@ -233,7 +233,7 @@ class EditWindow(tk.Toplevel):
 
 
 # ═══════════════════════ Main Window ════════════════════════════
-class WeatherApp(tk.Tk):
+class WeatherApp(tk.Tk):#xử lý logic chính của ứng dụng, xây dựng giao diện chính với menu bar, header, thanh thống kê và nội dung chính, xử lý nút bấm lấy dữ liệu từ API, thêm/sửa/xóa bản ghi, import/export CSV, tìm kiếm dữ liệu, cập nhật bảng và thống kê
     def __init__(self):
         super().__init__()
         self.title(f"{APP_NAME} v{APP_VERSION}")
@@ -241,6 +241,8 @@ class WeatherApp(tk.Tk):
         self.minsize(950, 700)
 
         self._current_df: pd.DataFrame | None = None
+        self._api_thread: threading.Thread | None = None
+        self._today_thread: threading.Thread | None = None
 
         self.city_var   = tk.StringVar(value="")
         self.search_var = tk.StringVar(value="")
@@ -252,7 +254,7 @@ class WeatherApp(tk.Tk):
         self._build_content()
 
     # ── Menu bar ─────────────────────────────────────────────────
-    def _build_menubar(self):
+    def _build_menubar(self):#xây dựng menu bar với các mục File (Import CSV, Export CSV, Exit) và Help (Hướng dẫn, Giới thiệu), mỗi mục sẽ gọi một hàm xử lý tương ứng khi được chọn
         menubar = tk.Menu(self)
 
         file_menu = tk.Menu(menubar, tearoff=0)
@@ -270,7 +272,7 @@ class WeatherApp(tk.Tk):
         self.config(menu=menubar)
 
     # ── Header ───────────────────────────────────────────────────
-    def _build_header(self):
+    def _build_header(self):#xử lý nút bấm thêm icon hoặc màu button
         header = ttk.Frame(self, padding=(12, 10, 12, 6))
         header.pack(fill="x")
 
@@ -321,6 +323,9 @@ class WeatherApp(tk.Tk):
 
         ttk.Label(row3, text="🔎 Tìm kiếm:").pack(side="left")
         search_entry = ttk.Entry(row3, textvariable=self.search_var, width=28)
+        search_entry.insert(0, "Ví dụ: Hanoi, 2025-06-02, mưa")
+        search_entry.bind("<FocusIn>", lambda e: (search_entry.delete(0, tk.END) if search_entry.get() == "Ví dụ: Hanoi, 2025-06-02, mưa" else None))
+        search_entry.bind("<FocusOut>", lambda e: search_entry.insert(0, "Ví dụ: Hanoi, 2025-06-02, mưa") if not search_entry.get().strip() else None)
         search_entry.pack(side="left", padx=6)
         search_entry.bind("<KeyRelease>", lambda e: self._filter_table())
         ttk.Button(row3, text="Xóa bộ lọc",
@@ -329,7 +334,7 @@ class WeatherApp(tk.Tk):
                   foreground="gray").pack(side="left", padx=12)
 
     # ── Thanh thống kê ───────────────────────────────────────────
-    def _build_stats_bar(self):
+    def _build_stats_bar(self):#xây dựng thanh thống kê sử dụng Pandas và Numpy để tính toán các giá trị thống kê như nhiệt độ trung bình, cao nhất, thấp nhất, độ ẩm trung bình, gió trung bình và số bản ghi hiện có trong bảng, sau đó hiển thị chúng trong một LabelFrame ở phía dưới header
         stats_frame = ttk.LabelFrame(
             self, text="📊 Thống kê dữ liệu (Pandas + Numpy)", padding=(12, 6))
         stats_frame.pack(fill="x", padx=12, pady=(0, 6))
@@ -352,7 +357,7 @@ class WeatherApp(tk.Tk):
                 row=0, column=i * 2 + 1, sticky="w", padx=(0, 16))
 
     # ── Nội dung chính ───────────────────────────────────────────
-    def _build_content(self):
+    def _build_content(self):#xây dựng phần nội dung chính của ứng dụng, bao gồm bảng dự báo và biểu đồ, sử dụng các frame đã tạo trong các file khác
         content = ttk.Frame(self, padding=(12, 0, 12, 12))
         content.pack(fill="both", expand=True)
 
@@ -363,7 +368,7 @@ class WeatherApp(tk.Tk):
         self.forecast_chart.pack(fill="both", expand=True)
 
     # ── Lấy dữ liệu API ─────────────────────────────────────────
-    def load_weather(self):
+    def load_weather(self):#xử lý nút bấm lấy dữ liệu từ API, kiểm tra dữ liệu nhập vào có hợp lệ không, nếu hợp lệ thì gọi hàm run_original_api trong api_runner.py để lấy dữ liệu, nếu có lỗi thì sẽ hiển thị messagebox lỗi, nếu thành công thì sẽ cập nhật bảng và thống kê, sau đó cập nhật trạng thái thành công
         city = self.city_var.get().strip()
         if not city:
             return messagebox.showwarning("Thiếu dữ liệu",
@@ -375,19 +380,26 @@ class WeatherApp(tk.Tk):
             return messagebox.showwarning("Dữ liệu không hợp lệ",
                 "⚠️ Tên thành phố quá ngắn. Vui lòng nhập ít nhất 2 ký tự.")
 
+        if self._api_thread and self._api_thread.is_alive():
+            return messagebox.showwarning("Đang xử lý",
+                "⚠️ Đang có một yêu cầu API đang chạy. Vui lòng đợi cho đến khi hoàn tất.")
+
         self._set_controls_state("disabled")
         self.status_var.set("⏳ Đang gọi API...")
         self.update_idletasks()
-        threading.Thread(target=self._api_worker, args=(city,), daemon=True).start()
+        self._api_thread = threading.Thread(target=self._api_worker, args=(city,), daemon=True)
+        self._api_thread.start()
 
-    def _api_worker(self, city: str):
-        try:
+    def _api_worker(self, city: str):#kiểm tra hàm chạy nếu có lỗi gửi lỗi time out hoặc lỗi kết nối mạng thì sẽ hiển thị messagebox lỗi, nếu thành công thì sẽ cập nhật bảng và thống kê, sau đó cập nhật trạng thái thành công
+        try:#kiểm thử lỗi timeout hoặc 401
             result = run_original_api(city)
             self.after(0, lambda: self._on_api_result(result, None))
         except Exception as exc:
             self.after(0, lambda: self._on_api_result(None, exc))
+        finally:
+            self.after(0, lambda: setattr(self, "_api_thread", None))
 
-    def _on_api_result(self, result, exc):
+    def _on_api_result(self, result, exc):#kiểm tra nếu có lỗi thì sẽ hiển thị messagebox lỗi, nếu thành công thì sẽ cập nhật bảng và thống kê, sau đó cập nhật trạng thái thành công
         self._set_controls_state("normal")
         if exc:
             self.status_var.set("❌ Có lỗi khi lấy dữ liệu")
@@ -407,11 +419,11 @@ class WeatherApp(tk.Tk):
         self.status_var.set(f"✅ Đã cập nhật — {len(self._current_df)} bản ghi")
 
     # ── CRUD: Thêm ───────────────────────────────────────────────
-    def open_add_window(self):
+    def open_add_window(self):#xử lý logic mở sub window thêm dữ liệu mới, khi người dùng bấm nút "Thêm" thì sẽ mở một cửa sổ mới (AddWindow) để người dùng nhập thông tin thời tiết mới, sau khi người dùng lưu thì sẽ thêm bản ghi mới vào DataFrame hiện tại của ứng dụng, làm mới bảng và cập nhật thống kê
         AddWindow(self)
 
     # ── CRUD: Sửa ────────────────────────────────────────────────
-    def open_edit_window(self):
+    def open_edit_window(self):#xử lý logic mở sub window sửa dữ liệu, khi người dùng bấm nút "Sửa" thì sẽ kiểm tra xem đã chọn một dòng nào trong bảng chưa, nếu chưa chọn thì sẽ báo lỗi, nếu có chọn nhưng chọn nhiều dòng thì sẽ báo lỗi, nếu có chọn đúng một dòng thì sẽ mở một cửa sổ mới (EditWindow) để người dùng sửa thông tin thời tiết của dòng đó, sau khi người dùng lưu thì sẽ cập nhật bản ghi đó trong DataFrame hiện tại của ứng dụng, làm mới bảng và cập nhật thống kê
         selected = self.forecast_chart.table.selection()
         if not selected:
             return messagebox.showwarning("Chưa chọn dòng",
@@ -429,7 +441,7 @@ class WeatherApp(tk.Tk):
         EditWindow(self, row_index, row_data)
 
     # ── CRUD: Xóa ────────────────────────────────────────────────
-    def delete_row(self):
+    def delete_row(self):#xử lý logic xóa, nếu chưa chọn dòng nào thì sẽ báo lỗi, nếu có chọn dòng thì sẽ hỏi xác nhận trước khi xóa, sau khi xóa sẽ cập nhật bảng và thống kê
         selected = self.forecast_chart.table.selection()
         if not selected:
             return messagebox.showwarning("Chưa chọn dòng",
@@ -453,7 +465,7 @@ class WeatherApp(tk.Tk):
         self.status_var.set(f"✅ Đã xóa {len(selected)} dòng")
 
     # ── Import CSV ───────────────────────────────────────────────
-    def import_csv(self):
+    def import_csv(self):#xử lý logic import CSV, mở file dialog để chọn file CSV, sau đó đọc file bằng Pandas, nếu có lỗi thì sẽ hiển thị messagebox lỗi, nếu thành công thì sẽ kiểm tra dữ liệu có hợp lệ không (có đủ cột cần thiết), nếu hợp lệ thì cập nhật bảng và thống kê, sau đó cập nhật trạng thái thành công
         file_path = filedialog.askopenfilename(
             filetypes=[("CSV files", "*.csv"), ("All files", "*.*")],
             title="Chọn file CSV để import",
@@ -462,7 +474,7 @@ class WeatherApp(tk.Tk):
             return
 
         try:
-            df = pd.read_csv(file_path, encoding="utf-8-sig")
+            df = pd.read_csv(file_path, encoding="utf-8-sig")#đọc file CSV bằng Pandas, nếu có lỗi thì sẽ hiển thị messagebox lỗi với chi tiết lỗi, nếu thành công thì sẽ kiểm tra dữ liệu có hợp lệ không (có đủ cột cần thiết), nếu hợp lệ thì cập nhật bảng và thống kê, sau đó cập nhật trạng thái thành công
         except Exception as exc:
             return messagebox.showerror("Lỗi đọc file",
                 f"Không thể đọc file CSV.\n\nChi tiết: {exc}")
@@ -486,7 +498,7 @@ class WeatherApp(tk.Tk):
             f"✅ Đã import {len(self._current_df)} bản ghi!")
 
     # ── Export CSV ───────────────────────────────────────────────
-    def export_csv(self):
+    def export_csv(self):#xử lý logic export CSV, kiểm tra nếu chưa có dữ liệu nào trong bảng thì sẽ báo lỗi, nếu có dữ liệu thì sẽ mở file dialog để chọn nơi lưu file CSV, sau đó ghi dữ liệu ra file bằng Pandas, nếu có lỗi thì sẽ hiển thị messagebox lỗi, nếu thành công thì sẽ cập nhật trạng thái thành công
         if self._current_df is None or self._current_df.empty:
             return messagebox.showwarning("Chưa có dữ liệu",
                 "⚠️ Chưa có dữ liệu để xuất.\nVui lòng lấy dữ liệu trước.")
@@ -512,12 +524,12 @@ class WeatherApp(tk.Tk):
                 f"Không thể lưu file.\n\nChi tiết: {exc}")
 
     # ── Thống kê (numpy + pandas) ────────────────────────────────
-    def _update_stats(self, df: pd.DataFrame):
+    def _update_stats(self, df: pd.DataFrame):#xử lý logic cập nhật thống kê, sử dụng Pandas và Numpy để tính toán các giá trị thống kê như nhiệt độ trung bình, cao nhất, thấp nhất, độ ẩm trung bình, gió trung bình và số bản ghi hiện có trong bảng, sau đó cập nhật các Label tương ứng trong thanh thống kê, nếu có lỗi trong quá trình tính toán thì sẽ đặt tất cả thống kê về "--"
         try:
             temps  = pd.to_numeric(df["Nhiệt độ (°C)"],  errors="coerce")
             humids = pd.to_numeric(df["Độ ẩm (%)"],      errors="coerce")
             winds  = pd.to_numeric(df["Mức gió (m/s)"],  errors="coerce")
-
+#tính trung bình cộng nhiệt độ, độ ẩm và gió bằng hàm nanmean của Numpy để bỏ qua giá trị NaN, tính giá trị cao nhất và thấp nhất của nhiệt độ bằng hàm nanmax và nanmin của Numpy, sau đó cập nhật các Label tương ứng trong thanh thống kê với định dạng đẹp mắt, nếu có lỗi trong quá trình tính toán thì sẽ đặt tất cả thống kê về "--" để tránh hiển thị thông tin sai lệch
             self._stat_vars["avg_temp"].set(f"{np.nanmean(temps):.1f} °C")
             self._stat_vars["max_temp"].set(f"{np.nanmax(temps):.1f} °C")
             self._stat_vars["min_temp"].set(f"{np.nanmin(temps):.1f} °C")
@@ -528,17 +540,19 @@ class WeatherApp(tk.Tk):
             for v in self._stat_vars.values():
                 v.set("--")
 
-    def _reset_stats(self):
+    def _reset_stats(self):#xử lý logic đặt lại thống kê về "--" khi reset ứng dụng, gọi hàm này trong hàm reset_app để đảm bảo rằng khi người dùng bấm nút reset thì tất cả thống kê sẽ được đặt lại về trạng thái ban đầu
         for v in self._stat_vars.values():
             v.set("--")
 
     # ── Tìm kiếm ────────────────────────────────────────────────
-    def _filter_table(self):
+    def _filter_table(self):#xử lý logic tìm kiếm, lấy từ khóa tìm kiếm từ ô nhập liệu, nếu chưa có dữ liệu nào trong bảng thì sẽ báo lỗi, nếu có dữ liệu thì sẽ lọc DataFrame hiện tại dựa trên từ khóa (so sánh không phân biệt hoa thường), sau đó cập nhật bảng chỉ hiển thị các bản ghi khớp với từ khóa, nếu không tìm thấy kết quả nào thì sẽ cập nhật trạng thái thông báo không tìm thấy
         keyword = self.search_var.get().strip().lower()
         if self._current_df is None:
+            self.status_var.set("🔎 Chưa có dữ liệu để tìm kiếm. Hãy bấm 'Lấy dữ liệu' trước.")
             return
-        if not keyword:
+        if not keyword or keyword == "ví dụ: hanoi, 2025-06-02, mưa":
             self._refresh_table()
+            self.status_var.set("✅ Đã hiển thị toàn bộ dữ liệu")
             return
 
         mask = (self._current_df.astype(str)
@@ -564,7 +578,7 @@ class WeatherApp(tk.Tk):
         self.status_var.set("✅ Đã xóa bộ lọc tìm kiếm")
 
     # ── Làm mới bảng từ _current_df ─────────────────────────────
-    def _refresh_table(self):
+    def _refresh_table(self):#xử lý logic làm mới bảng từ DataFrame hiện tại, khi có bất kỳ thay đổi nào về dữ liệu (thêm/sửa/xóa/import) thì sẽ gọi hàm này để cập nhật lại bảng hiển thị, hàm này sẽ xóa hết các dòng hiện tại trong bảng rồi chèn lại tất cả các bản ghi từ DataFrame hiện tại, nếu DataFrame hiện tại là None thì sẽ chỉ xóa bảng mà không chèn gì
         self.forecast_chart.clear_table()
         if self._current_df is None:
             return
@@ -575,10 +589,15 @@ class WeatherApp(tk.Tk):
 
     # ── Danh sách thời tiết hôm nay ─────────────────────────────
     def show_today_cities(self):
+        if self._today_thread and self._today_thread.is_alive():
+            return messagebox.showwarning("Đang xử lý",
+                "⚠️ Đang có một yêu cầu 'Hôm nay' đang chạy. Vui lòng đợi cho đến khi hoàn tất.")
+
         self._set_controls_state("disabled")
         self.status_var.set("⏳ Đang lấy danh sách thời tiết hôm nay...")
         self.update_idletasks()
-        threading.Thread(target=self._today_cities_worker, daemon=True).start()
+        self._today_thread = threading.Thread(target=self._today_cities_worker, daemon=True)
+        self._today_thread.start()
 
     def _today_cities_worker(self):
         try:
@@ -590,8 +609,10 @@ class WeatherApp(tk.Tk):
                 messagebox.showerror("Lỗi",
                     f"Không thể lấy danh sách hôm nay:\n{exc}"),
             ))
+        finally:
+            self.after(0, lambda: setattr(self, "_today_thread", None))
 
-    def _show_today_cities_window(self, df: pd.DataFrame):
+    def _show_today_cities_window(self, df: pd.DataFrame):#kiểm tra nếu có lỗi trong quá trình lấy dữ liệu thì sẽ hiển thị messagebox lỗi, nếu thành công thì sẽ mở một cửa sổ mới hiển thị danh sách thời tiết hôm nay của các thành phố Việt Nam, sử dụng ttk.Treeview để tạo bảng và scrollbar để cuộn nếu có nhiều dữ liệu hơn không gian hiển thị, sau khi hiển thị xong thì sẽ cập nhật trạng thái thành công
         self._set_controls_state("normal")
         self.status_var.set(f"✅ Đã lấy thời tiết {len(df)} thành phố")
 
@@ -608,7 +629,7 @@ class WeatherApp(tk.Tk):
         cols = [("city","Thành phố",140), ("temp","Nhiệt độ (°C)",110),
                 ("humidity","Độ ẩm (%)",100), ("wind","Sức gió (m/s)",110),
                 ("desc","Mô tả",250)]
-        tree = ttk.Treeview(frame, columns=[c[0] for c in cols], show="headings")
+        tree = ttk.Treeview(frame, columns=[c[0] for c in cols], show="headings")   #lấy dữ liệu từ DataFrame và hiển thị trong một cửa sổ mới dưới dạng bảng, sử dụng ttk.Treeview để tạo bảng và scrollbar để cuộn nếu có nhiều dữ liệu hơn không gian hiển thị
         for col_id, label, width in cols:
             tree.heading(col_id, text=label)
             tree.column(col_id, width=width, anchor="center")

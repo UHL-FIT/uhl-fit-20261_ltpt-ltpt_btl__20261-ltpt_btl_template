@@ -41,7 +41,7 @@ class ApiResult:
     message: str
 
 
-def _build_subprocess_env() -> dict[str, str]:
+def _build_subprocess_env() -> dict[str, str]:#Tạo môi trường cho subprocess, sử dụng UTF-8 để hỗ trợ tên thành phố có dấu và emoji.
     """Tạo môi trường cho subprocess.
 
     Môi trường này dùng UTF-8 để hỗ trợ tên thành phố có dấu và emoji.
@@ -52,7 +52,7 @@ def _build_subprocess_env() -> dict[str, str]:
     return env
 
 
-def _run_api_script(city: str) -> subprocess.CompletedProcess[str]:
+def _run_api_script(city: str) -> subprocess.CompletedProcess[str]:#Chạy file writeExcel.py bằng lệnh Python riêng, truyền tên thành phố làm tham số, thu thập stdout và stderr, đặt timeout 30 giây để tránh treo ứng dụng nếu API gốc gặp sự cố, trả về đối tượng CompletedProcess chứa stdout, stderr và mã thoát.
     """Chạy file writeExcel.py bằng lệnh Python riêng.
 
     Hàm này trả về đối tượng CompletedProcess chứa stdout, stderr và mã thoát.
@@ -61,13 +61,15 @@ def _run_api_script(city: str) -> subprocess.CompletedProcess[str]:
         [sys.executable, str(API_FILE), city],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         cwd=str(BASE_DIR),
         timeout=30,
         env=_build_subprocess_env(),
     )
 
 
-def run_original_api(city: str) -> ApiResult:
+def run_original_api(city: str) -> ApiResult:#Hàm chính để chạy API gốc, nhận tên thành phố, gọi hàm chạy subprocess, đọc file CSV và trả về DataFrame cùng thông điệp từ API, nếu có lỗi trong quá trình chạy subprocess hoặc đọc file CSV thì sẽ ném ngoại lệ với thông điệp lỗi chi tiết
     city = city.strip()
     if not city:
         raise ValueError("Vui lòng nhập tên thành phố.")
@@ -87,7 +89,7 @@ def run_original_api(city: str) -> ApiResult:
     return ApiResult(dataframe=df, message=output)
 
 
-def _extract_api_key_from_writeexcel() -> str:
+def _extract_api_key_from_writeexcel() -> str:#Đọc file writeExcel.py để tìm dòng chứa API_KEY và trích xuất giá trị của nó, nếu không tìm thấy thì sẽ ném ngoại lệ
     text = API_FILE.read_text(encoding="utf-8")
     m = re.search(r'API_KEY\s*=\s*["\']([0-9a-fA-F]+)["\']', text)
     if not m:
@@ -97,7 +99,7 @@ def _extract_api_key_from_writeexcel() -> str:
 API_KEY = _extract_api_key_from_writeexcel()
 
 
-def fetch_today_cities_vn(cities: list[str]) -> pd.DataFrame:
+def fetch_today_cities_vn(cities: list[str]) -> pd.DataFrame:#Lấy thời tiết hôm nay của các thành phố Việt Nam bằng OpenWeatherMap API, trả về DataFrame chứa thông tin thời tiết của từng thành phố, nếu có lỗi trong quá trình gọi API thì sẽ ghi nhận lỗi đó vào cột "Mô tả" của DataFrame để hiển thị sau này
     results = []
     for city in cities:
         try:
